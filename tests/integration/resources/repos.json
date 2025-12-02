@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "repositories": [
+    "vllm-project/vllm"
+  ],
+  "workspace_path": "~/workspace",
+  "github": {
+    "ssh_url_template": "git@github.com:{repo}.git",
+    "https_url_template": "https://github.com/{repo}.git"
+  },
+  "additional_remotes": {
+    "enabled": false
+  }
+}

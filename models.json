@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "models": [
+    "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+    "Qwen/Qwen2.5-0.5B-Instruct",
+    "meta-llama/Llama-3.2-1B-Instruct"
+  ],
+  "discovery": {
+    "enabled": true,
+    "max_params": "1B",
+    "limit": 10,
+    "url": "https://huggingface.co/models",
+    "api_url": "https://huggingface.co/api/models",
+    "api_params": {
+      "sort": "downloads",
+      "limit": 100,
+      "filter": "text-generation"
+    },
+    "filters": {
+      "exclude_keywords": ["gguf", "gptq", "awq", "bnb", "2b", "3b", "7b", "8b", "13b", "32b", "70b"],
+      "include_sizes": ["1b", "0.5b", "500m", "270m", "258m", "950m"]
+    },
+    "page_load_wait_seconds": 8
+  }
+}

@@ -1,0 +1,19 @@
+# Include documentation
+include README.md
+include ARCHITECTURE.md
+include LICENSE
+
+# Include configuration examples
+include *.json
+
+# Include requirements
+include requirements.txt
+include requirements-dev.txt
+
+# Exclude development files
+exclude .gitignore
+exclude .python-version
+recursive-exclude __pycache__ *
+recursive-exclude *.pyc *
+recursive-exclude .venv *
+recursive-exclude tests *

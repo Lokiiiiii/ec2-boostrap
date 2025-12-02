@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "containers": [
+    {
+      "repository": "vllm/vllm-openai",
+      "tag_regex": "^v0\\.6\\.\\d+$",
+      "registry": "docker.io",
+      "count": 1
+    }
+  ],
+  "registries": {
+    "docker.io": {
+      "api_url": "https://hub.docker.com/v2/repositories",
+      "page_size": 100,
+      "timeout_seconds": 10
+    }
+  }
+}

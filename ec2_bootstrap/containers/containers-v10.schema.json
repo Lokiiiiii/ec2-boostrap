@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ec2bootstrap.io/schemas/containers-v1.json",
+  "title": "Container Configuration",
+  "description": "Configuration for Docker container discovery and pulling",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.",
+      "description": "Configuration schema version (major version 1, e.g., 1.0, 1.0.0, 1.5)"
+    },
+    "containers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["repository", "tag_regex", "registry"],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Container repository name"
+          },
+          "tag_regex": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Regex pattern to match tags"
+          },
+          "registry": {
+            "type": "string",
+            "enum": ["docker.io", "ecr-public"],
+            "description": "Container registry type"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "description": "Number of matching tags to pull"
+          }
+        }
+      }
+    },
+    "registries": {
+      "type": "object",
+      "properties": {
+        "docker.io": {
+          "type": "object",
+          "properties": {
+            "api_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "page_size": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 10
+            }
+          }
+        },
+        "ecr-public": {
+          "type": "object",
+          "properties": {
+            "gallery_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "page_load_wait_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 5
+            },
+            "button_click_wait_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 3
+            },
+            "tag_pattern": {
+              "type": "string"
+            },
+            "filter_keywords": {
+              "type": "array",
+              "items": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

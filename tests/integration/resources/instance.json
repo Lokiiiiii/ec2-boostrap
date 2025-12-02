@@ -1,0 +1,49 @@
+{
+  "version": "1.0",
+  "region": "us-west-2",
+  "ami": {
+    "name_filter": "Deep Learning*PyTorch*Ubuntu*",
+    "owner": "amazon",
+    "architecture": "x86_64"
+  },
+  "key_name": "875423407011_us-west-2_loki",
+  "iam_instance_profile": {
+    "Arn": "arn:aws:iam::875423407011:instance-profile/AdminRole"
+  },
+  "root_volume": {
+    "size_gb": 200,
+    "type": "gp3",
+    "delete_on_termination": true
+  },
+  "tags": {
+    "Name": "ec2-bootstrap-test"
+  },
+  "security_groups": [],
+  "nvme_mount": "/opt/dlami/nvme",
+  "ssh": {
+    "copy_keys_for_private_repos": false,
+    "user": "ubuntu",
+    "config_path": "~/.ssh/config",
+    "key_path_template": "~/.ssh/{key_name}.pem"
+  },
+  "storage": {
+    "nvme_base": "/opt/dlami/nvme",
+    "docker_root": "/opt/dlami/nvme/docker",
+    "huggingface_cache": "/opt/dlami/nvme/huggingface",
+    "docker_daemon_config_path": "/etc/docker/daemon.json"
+  },
+  "git": {
+    "copy_config": false
+  },
+  "initialization": {
+    "ssh_ready_wait_seconds": 120,
+    "max_parallel_workers": 3,
+    "packages": [
+      {
+        "name": "s5cmd",
+        "install_command": "S5CMD_VERSION=$(curl -sL https://api.github.com/repos/peak/s5cmd/releases/latest | grep '\"tag_name\":' | sed -E 's/.*\"v([^\"]+)\".*/\\1/') && curl -sSL https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz | sudo tar -xz -C /usr/local/bin s5cmd && sudo chmod +x /usr/local/bin/s5cmd",
+        "verify_command": "s5cmd version"
+      }
+    ]
+  }
+}

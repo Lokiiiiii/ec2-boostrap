@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ec2bootstrap.io/schemas/models-v1.json",
+  "title": "Models Configuration",
+  "description": "Configuration for HuggingFace model discovery and downloading",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.",
+      "description": "Configuration schema version (major version 1, e.g., 1.0, 1.0.0, 1.5)"
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[\\w-]+/[\\w.-]+$",
+        "description": "HuggingFace model ID (org/model-name)"
+      },
+      "description": "List of specific models to download"
+    },
+    "discovery": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable automatic model discovery"
+        },
+        "max_params": {
+          "type": "string",
+          "pattern": "^\\d+[BMK]$",
+          "description": "Maximum model size (e.g., 1B, 500M)"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10,
+          "description": "Maximum number of models to discover"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "HuggingFace models page URL"
+        },
+        "api_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "HuggingFace API URL"
+        },
+        "api_params": {
+          "type": "object",
+          "properties": {
+            "sort": {
+              "type": "string",
+              "enum": ["downloads", "likes", "trending", "updated"]
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "filter": {
+              "type": "string"
+            }
+          }
+        },
+        "filters": {
+          "type": "object",
+          "properties": {
+            "exclude_keywords": {
+              "type": "array",
+              "items": {"type": "string"},
+              "description": "Keywords to exclude from model names"
+            },
+            "include_sizes": {
+              "type": "array",
+              "items": {"type": "string"},
+              "description": "Model sizes to include"
+            }
+          }
+        },
+        "page_load_wait_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 8,
+          "description": "Wait time for page load in Selenium"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": "1.0",
+  "models": [
+    "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  ],
+  "discovery": {
+    "enabled": false
+  }
+}

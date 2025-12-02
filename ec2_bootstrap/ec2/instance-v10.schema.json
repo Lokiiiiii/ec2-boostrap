@@ -1,0 +1,226 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ec2bootstrap.io/schemas/instance-v1.json",
+  "title": "EC2 Instance Configuration",
+  "description": "Configuration for EC2 instance provisioning and initialization",
+  "type": "object",
+  "required": ["version", "region", "ami", "key_name"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.",
+      "description": "Configuration schema version (major version 1, e.g., 1.0, 1.0.0, 1.5)"
+    },
+    "region": {
+      "type": "string",
+      "pattern": "^[a-z]{2}-[a-z]+-\\d+$",
+      "description": "AWS region (e.g., us-west-2)"
+    },
+    "ami": {
+      "type": "object",
+      "required": ["name_filter", "owner"],
+      "properties": {
+        "name_filter": {
+          "type": "string",
+          "minLength": 1,
+          "description": "AMI name filter pattern (supports wildcards)"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "description": "AMI owner (amazon, aws-marketplace, or account ID)"
+        },
+        "architecture": {
+          "type": "string",
+          "enum": ["x86_64", "arm64"],
+          "default": "x86_64",
+          "description": "CPU architecture"
+        }
+      }
+    },
+    "key_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "EC2 SSH key pair name"
+    },
+    "iam_instance_profile": {
+      "type": "object",
+      "required": ["Arn"],
+      "properties": {
+        "Arn": {
+          "type": "string",
+          "pattern": "^arn:aws:iam::\\d{12}:instance-profile/[\\w+=,.@-]+$",
+          "description": "IAM instance profile ARN"
+        }
+      }
+    },
+    "root_volume": {
+      "type": "object",
+      "properties": {
+        "size_gb": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 16384,
+          "description": "Root volume size in GB"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["gp2", "gp3", "io1", "io2", "st1", "sc1"],
+          "default": "gp3",
+          "description": "EBS volume type"
+        },
+        "delete_on_termination": {
+          "type": "boolean",
+          "default": true,
+          "description": "Delete volume when instance terminates"
+        }
+      }
+    },
+    "tags": {
+      "type": "object",
+      "additionalProperties": {"type": "string"},
+      "description": "EC2 instance tags"
+    },
+    "security_groups": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Security group IDs"
+    },
+    "nvme_mount": {
+      "type": "string",
+      "pattern": "^/[a-zA-Z0-9/_-]+$",
+      "description": "NVMe mount point path"
+    },
+    "ssh": {
+      "type": "object",
+      "properties": {
+        "copy_keys_for_private_repos": {
+          "type": "boolean",
+          "default": false,
+          "description": "Copy SSH keys to instance for private repo access"
+        },
+        "user": {
+          "type": "string",
+          "default": "ubuntu",
+          "description": "SSH username"
+        },
+        "config_path": {
+          "type": "string",
+          "default": "~/.ssh/config",
+          "description": "SSH config file path"
+        },
+        "key_path_template": {
+          "type": "string",
+          "default": "~/.ssh/{key_name}.pem",
+          "description": "SSH key path template"
+        },
+        "keys_to_copy": {
+          "type": "array",
+          "items": {"type": "string"},
+          "default": ["id_rsa", "id_ed25519", "id_ecdsa"],
+          "description": "SSH key filenames to copy"
+        },
+        "github_config": {
+          "type": "object",
+          "properties": {
+            "hostname": {
+              "type": "string",
+              "default": "github.com"
+            },
+            "user": {
+              "type": "string",
+              "default": "git"
+            },
+            "strict_host_key_checking": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "nvme_base": {
+          "type": "string",
+          "pattern": "^/[a-zA-Z0-9/_-]+$"
+        },
+        "docker_root": {
+          "type": "string",
+          "pattern": "^/[a-zA-Z0-9/_-]+$"
+        },
+        "huggingface_cache": {
+          "type": "string",
+          "pattern": "^/[a-zA-Z0-9/_-]+$"
+        },
+        "docker_daemon_config_path": {
+          "type": "string",
+          "default": "/etc/docker/daemon.json"
+        },
+        "environment_variables": {
+          "type": "object",
+          "additionalProperties": {"type": "string"}
+        }
+      }
+    },
+    "git": {
+      "type": "object",
+      "properties": {
+        "copy_config": {
+          "type": "boolean",
+          "default": false
+        },
+        "config_files": {
+          "type": "array",
+          "items": {"type": "string"},
+          "default": [".gitconfig", ".gitignore_global"]
+        },
+        "local_git_config_path": {
+          "type": "string",
+          "default": "~/.gitconfig"
+        },
+        "remote_git_config_path": {
+          "type": "string",
+          "default": "~/.gitconfig"
+        }
+      }
+    },
+    "initialization": {
+      "type": "object",
+      "properties": {
+        "ssh_ready_wait_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 10
+        },
+        "max_parallel_workers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 10
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "install_command"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "install_command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "verify_command": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

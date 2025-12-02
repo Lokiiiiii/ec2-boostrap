@@ -1,0 +1,67 @@
+{
+  "version": "1.0",
+  "region": "us-west-2",
+  "ami": {
+    "name_filter": "Deep Learning*PyTorch*Ubuntu*",
+    "owner": "amazon",
+    "architecture": "x86_64"
+  },
+  "key_name": "875423407011_us-west-2_loki",
+  "iam_instance_profile": {
+    "Arn": "arn:aws:iam::875423407011:instance-profile/AdminRole"
+  },
+  "root_volume": {
+    "size_gb": 1000,
+    "type": "gp3",
+    "delete_on_termination": true
+  },
+  "tags": {
+    "Name": "loki-dev-DO-NOT-DELETE"
+  },
+  "security_groups": [],
+  "nvme_mount": "/opt/dlami/nvme",
+  "ssh": {
+    "copy_keys_for_private_repos": true,
+    "user": "ubuntu",
+    "config_path": "~/.ssh/config",
+    "key_path_template": "~/.ssh/{key_name}.pem",
+    "keys_to_copy": ["id_rsa", "id_ed25519", "id_ecdsa"],
+    "github_config": {
+      "hostname": "github.com",
+      "user": "git",
+      "strict_host_key_checking": false
+    }
+  },
+  "storage": {
+    "nvme_base": "/opt/dlami/nvme",
+    "docker_root": "/opt/dlami/nvme/docker",
+    "huggingface_cache": "/opt/dlami/nvme/huggingface",
+    "docker_daemon_config_path": "/etc/docker/daemon.json",
+    "environment_variables": {
+      "HF_HOME": "/opt/dlami/nvme/huggingface",
+      "HUGGINGFACE_HUB_CACHE": "/opt/dlami/nvme/huggingface"
+    }
+  },
+  "git": {
+    "copy_config": true,
+    "config_files": [".gitconfig"],
+    "local_git_config_path": "~/.gitconfig",
+    "remote_git_config_path": "~/.gitconfig"
+  },
+  "initialization": {
+    "ssh_ready_wait_seconds": 60,
+    "max_parallel_workers": 10,
+    "packages": [
+      {
+        "name": "git-lfs",
+        "install_command": "while sudo fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do echo 'Waiting for apt lock...'; sleep 2; done && curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.deb.sh | sudo bash && sudo apt-get install -y git-lfs && git lfs install",
+        "verify_command": "git lfs version"
+      },
+      {
+        "name": "s5cmd",
+        "install_command": "S5CMD_VERSION=$(curl -sL https://api.github.com/repos/peak/s5cmd/releases/latest | grep '\"tag_name\":' | sed -E 's/.*\"v([^\"]+)\".*/\\1/') && curl -sSL https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz | sudo tar -xz -C /usr/local/bin s5cmd && sudo chmod +x /usr/local/bin/s5cmd",
+        "verify_command": "s5cmd version"
+      }
+    ]
+  }
+}

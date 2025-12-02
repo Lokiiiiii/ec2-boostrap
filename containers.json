@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "containers": [
+    {
+      "repository": "vllm/vllm-openai",
+      "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+      "registry": "docker.io",
+      "count": 1
+    },
+    {
+      "repository": "deepjavalibrary/djl-serving",
+      "tag_regex": "^\\d+\\.\\d+\\.\\d+-lmi$",
+      "registry": "docker.io",
+      "count": 1
+    },
+    {
+      "repository": "public.ecr.aws/deep-learning-containers/vllm",
+      "tag_regex": "^\\d+\\.\\d+\\.\\d+-gpu-py\\d+-cu\\d+-ubuntu[\\d.]+-sagemaker-v[\\d.]+$",
+      "registry": "ecr-public",
+      "count": 1
+    }
+  ],
+  "registries": {
+    "docker.io": {
+      "api_url": "https://hub.docker.com/v2/repositories",
+      "page_size": 100,
+      "timeout_seconds": 10
+    },
+    "ecr-public": {
+      "gallery_url": "https://gallery.ecr.aws",
+      "page_load_wait_seconds": 5,
+      "button_click_wait_seconds": 3,
+      "tag_pattern": "^\\d+\\.\\d+\\.\\d+[-\\w.]+$",
+      "filter_keywords": ["gpu", "cpu", "ubuntu", "sagemaker", "py3", "cu1"]
+    }
+  }
+}

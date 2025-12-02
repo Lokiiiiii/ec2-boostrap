@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "sync_mappings": [
+    {
+      "s3_uri": "s3://my-bucket/models/*",
+      "local_path": "/opt/dlami/nvme/models"
+    },
+    {
+      "s3_uri": "s3://my-bucket/datasets/*",
+      "local_path": "/opt/dlami/nvme/datasets"
+    }
+  ],
+  "backup_mappings": [
+    {
+      "local_path": "/opt/dlami/nvme/checkpoints",
+      "s3_uri": "s3://my-bucket/backups/checkpoints/",
+      "schedule": "hourly",
+      "enabled": true
+    },
+    {
+      "local_path": "/opt/dlami/nvme/logs",
+      "s3_uri": "s3://my-bucket/backups/logs/",
+      "schedule": "daily",
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# Core dependencies
+boto3>=1.28.0
+requests>=2.31.0
+packaging>=23.0
+selenium>=4.15.0
+jsonschema>=4.17.0

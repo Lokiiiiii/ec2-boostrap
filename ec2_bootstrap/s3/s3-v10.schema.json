@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ec2bootstrap.io/schemas/s3-v1.json",
+  "title": "S3 Sync Configuration",
+  "description": "Configuration for S3 data synchronization and backups",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.",
+      "description": "Configuration schema version (major version 1, e.g., 1.0, 1.0.0, 1.5)"
+    },
+    "sync_mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["s3_uri", "local_path"],
+        "properties": {
+          "s3_uri": {
+            "type": "string",
+            "pattern": "^s3://[a-z0-9][a-z0-9.-]*[a-z0-9](/.*)?$",
+            "description": "S3 URI to sync from"
+          },
+          "local_path": {
+            "type": "string",
+            "pattern": "^/[a-zA-Z0-9/_-]+$",
+            "description": "Local destination path"
+          }
+        }
+      },
+      "description": "S3 to local sync mappings"
+    },
+    "backup_mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["local_path", "s3_uri"],
+        "properties": {
+          "local_path": {
+            "type": "string",
+            "pattern": "^/[a-zA-Z0-9/_-]+$",
+            "description": "Local path to backup"
+          },
+          "s3_uri": {
+            "type": "string",
+            "pattern": "^s3://[a-z0-9][a-z0-9.-]*[a-z0-9](/.*)?$",
+            "description": "S3 destination URI"
+          },
+          "schedule": {
+            "type": "string",
+            "enum": ["hourly", "daily", "weekly", "manual"],
+            "default": "manual",
+            "description": "Backup schedule"
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Enable this backup mapping"
+          }
+        }
+      },
+      "description": "Local to S3 backup mappings"
+    }
+  }
+}

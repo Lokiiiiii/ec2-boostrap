@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ec2bootstrap.io/schemas/repos-v1.json",
+  "title": "Repositories Configuration",
+  "description": "Configuration for GitHub repository cloning",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.",
+      "description": "Configuration schema version (major version 1, e.g., 1.0, 1.0.0, 1.5)"
+    },
+    "repositories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[\\w-]+/[\\w.-]+$",
+        "description": "GitHub repository (org/repo-name)"
+      },
+      "description": "List of repositories to clone"
+    },
+    "workspace_path": {
+      "type": "string",
+      "default": "~/workspace",
+      "description": "Base directory for cloned repositories"
+    },
+    "github": {
+      "type": "object",
+      "properties": {
+        "ssh_url_template": {
+          "type": "string",
+          "default": "git@github.com:{repo}.git",
+          "description": "SSH URL template for cloning"
+        },
+        "https_url_template": {
+          "type": "string",
+          "default": "https://github.com/{repo}.git",
+          "description": "HTTPS URL template for cloning"
+        }
+      }
+    },
+    "additional_remotes": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Add additional remote for each repo"
+        },
+        "github_handle": {
+          "type": "string",
+          "description": "GitHub username for additional remote"
+        },
+        "remote_name": {
+          "type": "string",
+          "default": "fork",
+          "description": "Name for additional remote"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+[flake8]
+max-line-length = 100
+exclude =
+    .git,
+    __pycache__,
+    .venv,
+    venv,
+    build,
+    dist,
+    *.egg-info,
+    .kiro
+ignore =
+    E203,
+    W503,
+    E501
+per-file-ignores =
+    __init__.py:F401
+    tests/unit/test_*.py:F401
+    ec2_bootstrap/git.py:F541
