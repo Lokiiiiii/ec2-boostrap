@@ -5,6 +5,7 @@ Automated tool to bootstrap EC2 instances with containers, models, and repositor
 ## Features
 
 - Launch EC2 instances with custom configurations
+- **Automatic capacity reservation discovery** - avoid capacity errors by automatically finding and using available capacity reservations
 - Initialize instances with:
   - Docker containers (vLLM, LMI, etc.)
   - HuggingFace models
@@ -121,6 +122,11 @@ EC2 instance configuration:
         "verify_command": "s5cmd version"
       }
     ]
+  },
+  "capacity_reservations": {
+    "enabled": true,
+    "preference": "open",
+    "fallback_to_on_demand": true
   }
 }
 ```
@@ -211,6 +217,69 @@ S3 data synchronization and automated backups:
 - Backups persist through restarts and system maintenance
 - Uses s5cmd for fast parallel transfers
 - Directories created automatically
+
+## Capacity Reservations
+
+Avoid "InsufficientInstanceCapacity" errors by automatically discovering and using available capacity reservations.
+
+### Configuration
+
+Add to your `instance.json`:
+
+```json
+{
+  "capacity_reservations": {
+    "enabled": true,
+    "preference": "any",
+    "fallback_to_on_demand": true
+  }
+}
+```
+
+### Options
+
+- **enabled** (boolean): Enable automatic capacity reservation discovery
+  - `true`: Search for and use available capacity reservations
+  - `false`: Launch as on-demand only (default)
+
+- **preference** (string): Type of capacity reservations to use
+  - `"any"`: Use all available capacity reservations (default - most flexible)
+  - `"open"`: Use only open capacity reservations (available to any instance in your account)
+  - `"targeted"`: Use only targeted capacity reservations (reserved for specific instances)
+  - `"none"`: Don't use capacity reservations
+
+- **fallback_to_on_demand** (boolean): What to do if no capacity reservations available
+  - `true`: Fall back to on-demand launch (default)
+  - `false`: Fail if no capacity reservations available
+
+### How It Works
+
+1. When launching an instance, the tool queries for active capacity reservations matching your instance type
+2. Filters for "open" reservations with available capacity
+3. Tries each capacity reservation one at a time
+4. If all fail or none exist, falls back to on-demand (if enabled)
+5. Reports which capacity reservation was used (if any)
+
+### Example Output
+
+```
+Launching g4dn.xlarge instance in us-west-2...
+Searching for available any capacity reservations...
+Found 3 capacity reservation(s):
+  - cr-12345abcde (open) in us-west-2a (5 available)
+  - cr-67890fghij (open) in us-west-2b (3 available)
+  - cr-target123 (targeted) in us-west-2c (2 available)
+
+Attempting to use capacity reservation cr-12345abcde...
+✓ Successfully launched using capacity reservation cr-12345abcde
+
+✓ Instance launched successfully!
+  Instance ID: i-0123456789abcdef0
+  Instance Type: g4dn.xlarge
+  Region: us-west-2
+  AMI: ami-0abcdef1234567890
+  Capacity Reservation: cr-12345abcde
+```
 
 ## Usage
 

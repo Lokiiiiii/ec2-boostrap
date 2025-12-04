@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import boto3
+from botocore.exceptions import ClientError
 
 
 def get_latest_ami(ec2_client, ami_config):
@@ -30,6 +31,59 @@ def get_latest_ami(ec2_client, ami_config):
 
     print(f"Using AMI: {latest_ami['ImageId']} - {latest_ami['Name']}")
     return latest_ami["ImageId"]
+
+
+def find_capacity_reservations(ec2_client, instance_type, region, preference="any"):
+    """Find available capacity reservations for the given instance type.
+
+    Args:
+        ec2_client: Boto3 EC2 client
+        instance_type: EC2 instance type (e.g., 'g4dn.xlarge')
+        region: AWS region
+        preference: 'any', 'open', 'targeted', or 'none' (default: 'any')
+
+    Returns:
+        List of available capacity reservations with id, available count, az, and type
+    """
+    try:
+        response = ec2_client.describe_capacity_reservations(
+            Filters=[
+                {"Name": "instance-type", "Values": [instance_type]},
+                {"Name": "state", "Values": ["active"]},
+            ]
+        )
+
+        # Filter reservations based on preference and available capacity
+        available_crs = []
+        for cr in response.get("CapacityReservations", []):
+            match_criteria = cr.get("InstanceMatchCriteria")
+            available_count = cr.get("AvailableInstanceCount", 0)
+
+            # Skip if no capacity available
+            if available_count <= 0:
+                continue
+
+            # Filter based on preference
+            if preference == "open" and match_criteria != "open":
+                continue
+            elif preference == "targeted" and match_criteria != "targeted":
+                continue
+            # 'any' accepts any match criteria
+
+            available_crs.append(
+                {
+                    "id": cr["CapacityReservationId"],
+                    "available": available_count,
+                    "az": cr["AvailabilityZone"],
+                    "type": match_criteria,
+                }
+            )
+
+        return available_crs
+
+    except ClientError as e:
+        print(f"Warning: Could not query capacity reservations: {e}")
+        return []
 
 
 def update_ssh_config(hostname, public_ip, key_name, ssh_config):
@@ -115,6 +169,28 @@ def launch_instance(
     # Launch instance
     print(f"\nLaunching {instance_type} instance in {region}...")
 
+    # Check for capacity reservations if enabled
+    cr_config = config.get("capacity_reservations", {})
+    cr_enabled = cr_config.get("enabled", False)
+    cr_preference = cr_config.get("preference", "open")
+    fallback_to_on_demand = cr_config.get("fallback_to_on_demand", True)
+
+    capacity_reservations = []
+    if cr_enabled and cr_preference != "none":
+        print(f"Searching for available {cr_preference} capacity reservations...")
+        capacity_reservations = find_capacity_reservations(
+            ec2_client, instance_type, region, cr_preference
+        )
+        if capacity_reservations:
+            print(f"Found {len(capacity_reservations)} capacity reservation(s):")
+            for cr in capacity_reservations:
+                print(f"  - {cr['id']} ({cr['type']}) in {cr['az']} ({cr['available']} available)")
+        else:
+            print("No capacity reservations found")
+            if not fallback_to_on_demand:
+                print("Error: No capacity reservations available and fallback disabled")
+                sys.exit(1)
+
     try:
         launch_params = {
             "ImageId": ami_id,
@@ -140,14 +216,53 @@ def launch_instance(
         if config.get("security_groups"):
             launch_params["SecurityGroups"] = config["security_groups"]
 
-        response = ec2_client.run_instances(**launch_params)
+        # Try capacity reservations one by one
+        instance_id = None
+        used_cr = None
 
-        instance_id = response["Instances"][0]["InstanceId"]
+        if capacity_reservations:
+            for cr in capacity_reservations:
+                try:
+                    print(f"\nAttempting to use capacity reservation {cr['id']}...")
+                    cr_launch_params = launch_params.copy()
+                    cr_launch_params["CapacityReservationSpecification"] = {
+                        "CapacityReservationTarget": {"CapacityReservationId": cr["id"]}
+                    }
+
+                    response = ec2_client.run_instances(**cr_launch_params)
+                    instance_id = response["Instances"][0]["InstanceId"]
+                    used_cr = cr["id"]
+                    print(f"✓ Successfully launched using capacity reservation {used_cr}")
+                    break
+
+                except ClientError as e:
+                    error_code = e.response.get("Error", {}).get("Code", "")
+                    if error_code == "InsufficientInstanceCapacity":
+                        print(
+                            f"  Capacity reservation {cr['id']} has no available capacity, trying next..."
+                        )
+                        continue
+                    else:
+                        # Other errors should be raised
+                        raise
+
+        # Fall back to on-demand if no CR worked
+        if instance_id is None:
+            if not fallback_to_on_demand and capacity_reservations:
+                print("\nError: All capacity reservations failed and fallback disabled")
+                sys.exit(1)
+
+            print("\nLaunching as on-demand instance...")
+            response = ec2_client.run_instances(**launch_params)
+            instance_id = response["Instances"][0]["InstanceId"]
+
         print("\n✓ Instance launched successfully!")
         print(f"  Instance ID: {instance_id}")
         print(f"  Instance Type: {instance_type}")
         print(f"  Region: {region}")
         print(f"  AMI: {ami_id}")
+        if used_cr:
+            print(f"  Capacity Reservation: {used_cr}")
         print("\nWaiting for instance to start...")
 
         # Wait for instance to be running
@@ -173,7 +288,13 @@ def launch_instance(
         # Initialize instance if requested
         if init_type:
             initialize_instance(
-                hostname, init_type, config, repos_config, models_config, containers_config, s3_config
+                hostname,
+                init_type,
+                config,
+                repos_config,
+                models_config,
+                containers_config,
+                s3_config,
             )
 
         return hostname
