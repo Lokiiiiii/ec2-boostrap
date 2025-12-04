@@ -221,6 +221,27 @@
           }
         }
       }
+    },
+    "capacity_reservations": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable automatic capacity reservation discovery and usage"
+        },
+        "preference": {
+          "type": "string",
+          "enum": ["any", "open", "targeted", "none"],
+          "default": "any",
+          "description": "Capacity reservation preference (any: use all available CRs, open: use open CRs only, targeted: use targeted CRs only, none: don't use CRs)"
+        },
+        "fallback_to_on_demand": {
+          "type": "boolean",
+          "default": true,
+          "description": "Fall back to on-demand if no capacity reservations available"
+        }
+      }
     }
   }
 }

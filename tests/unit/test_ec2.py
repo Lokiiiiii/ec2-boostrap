@@ -3,8 +3,9 @@
 from unittest.mock import Mock, mock_open, patch
 
 import pytest
+from botocore.exceptions import ClientError
 
-from ec2_bootstrap.ec2.instance import get_latest_ami, update_ssh_config
+from ec2_bootstrap.ec2.instance import get_latest_ami, update_ssh_config, find_capacity_reservations
 
 
 class TestAMIDiscovery:
@@ -182,3 +183,140 @@ Host other-host
 
         written_content = "".join(call.args[0] for call in mock_file().write.call_args_list)
         assert "User ec2-user" in written_content
+
+
+class TestCapacityReservations:
+    """Test capacity reservation discovery."""
+
+    def test_find_capacity_reservations_success(self):
+        """Test finding available open capacity reservations."""
+        mock_client = Mock()
+        mock_client.describe_capacity_reservations.return_value = {
+            "CapacityReservations": [
+                {
+                    "CapacityReservationId": "cr-12345",
+                    "InstanceType": "g4dn.xlarge",
+                    "InstanceMatchCriteria": "open",
+                    "AvailableInstanceCount": 5,
+                    "AvailabilityZone": "us-west-2a",
+                    "State": "active",
+                },
+                {
+                    "CapacityReservationId": "cr-67890",
+                    "InstanceType": "g4dn.xlarge",
+                    "InstanceMatchCriteria": "open",
+                    "AvailableInstanceCount": 3,
+                    "AvailabilityZone": "us-west-2b",
+                    "State": "active",
+                },
+            ]
+        }
+
+        crs = find_capacity_reservations(mock_client, "g4dn.xlarge", "us-west-2", "open")
+
+        assert len(crs) == 2
+        assert crs[0]["id"] == "cr-12345"
+        assert crs[0]["available"] == 5
+        assert crs[0]["az"] == "us-west-2a"
+        assert crs[0]["type"] == "open"
+        assert crs[1]["id"] == "cr-67890"
+        assert crs[1]["type"] == "open"
+
+    def test_find_capacity_reservations_no_available(self):
+        """Test when no capacity reservations have available capacity."""
+        mock_client = Mock()
+        mock_client.describe_capacity_reservations.return_value = {
+            "CapacityReservations": [
+                {
+                    "CapacityReservationId": "cr-12345",
+                    "InstanceType": "g4dn.xlarge",
+                    "InstanceMatchCriteria": "open",
+                    "AvailableInstanceCount": 0,
+                    "AvailabilityZone": "us-west-2a",
+                    "State": "active",
+                }
+            ]
+        }
+
+        crs = find_capacity_reservations(mock_client, "g4dn.xlarge", "us-west-2")
+
+        assert len(crs) == 0
+
+    def test_find_capacity_reservations_targeted_only(self):
+        """Test finding targeted capacity reservations."""
+        mock_client = Mock()
+        mock_client.describe_capacity_reservations.return_value = {
+            "CapacityReservations": [
+                {
+                    "CapacityReservationId": "cr-12345",
+                    "InstanceType": "g4dn.xlarge",
+                    "InstanceMatchCriteria": "targeted",
+                    "AvailableInstanceCount": 5,
+                    "AvailabilityZone": "us-west-2a",
+                    "State": "active",
+                }
+            ]
+        }
+
+        # Should not find targeted CRs when looking for open
+        crs = find_capacity_reservations(mock_client, "g4dn.xlarge", "us-west-2", "open")
+        assert len(crs) == 0
+
+        # Should find targeted CRs when specifically looking for them
+        crs = find_capacity_reservations(mock_client, "g4dn.xlarge", "us-west-2", "targeted")
+        assert len(crs) == 1
+        assert crs[0]["id"] == "cr-12345"
+        assert crs[0]["type"] == "targeted"
+
+    def test_find_capacity_reservations_empty_response(self):
+        """Test when no capacity reservations exist."""
+        mock_client = Mock()
+        mock_client.describe_capacity_reservations.return_value = {"CapacityReservations": []}
+
+        crs = find_capacity_reservations(mock_client, "g4dn.xlarge", "us-west-2")
+
+        assert len(crs) == 0
+
+    def test_find_capacity_reservations_any_types(self):
+        """Test finding any available capacity reservations (both open and targeted)."""
+        mock_client = Mock()
+        mock_client.describe_capacity_reservations.return_value = {
+            "CapacityReservations": [
+                {
+                    "CapacityReservationId": "cr-open",
+                    "InstanceType": "g4dn.xlarge",
+                    "InstanceMatchCriteria": "open",
+                    "AvailableInstanceCount": 5,
+                    "AvailabilityZone": "us-west-2a",
+                    "State": "active",
+                },
+                {
+                    "CapacityReservationId": "cr-targeted",
+                    "InstanceType": "g4dn.xlarge",
+                    "InstanceMatchCriteria": "targeted",
+                    "AvailableInstanceCount": 3,
+                    "AvailabilityZone": "us-west-2b",
+                    "State": "active",
+                },
+            ]
+        }
+
+        # Should find both when preference is 'any'
+        crs = find_capacity_reservations(mock_client, "g4dn.xlarge", "us-west-2", "any")
+        assert len(crs) == 2
+        assert crs[0]["id"] == "cr-open"
+        assert crs[0]["type"] == "open"
+        assert crs[1]["id"] == "cr-targeted"
+        assert crs[1]["type"] == "targeted"
+
+    def test_find_capacity_reservations_client_error(self):
+        """Test handling of AWS API errors."""
+        mock_client = Mock()
+        mock_client.describe_capacity_reservations.side_effect = ClientError(
+            {"Error": {"Code": "UnauthorizedOperation", "Message": "Not authorized"}},
+            "DescribeCapacityReservations",
+        )
+
+        crs = find_capacity_reservations(mock_client, "g4dn.xlarge", "us-west-2", "open")
+
+        assert len(crs) == 0

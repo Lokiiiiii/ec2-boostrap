@@ -63,5 +63,10 @@
         "verify_command": "s5cmd version"
       }
     ]
+  },
+  "capacity_reservations": {
+    "enabled": true,
+    "preference": "any",
+    "fallback_to_on_demand": true
   }
 }
